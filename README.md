@@ -1,17 +1,17 @@
 # simulacion-comun
 
 Almacén común de SimulaCiencia: las piezas que comparten todas las simulaciones, en un solo sitio.
-Se sirven desde GitHub Pages en `https://jrgrijota.github.io/simulacion-comun/v1/…`.
+Se sirven desde GitHub Pages en `https://simulaciencia.es/simulacion-comun/v1/…`.
 
 ## Cómo se usa en una simulación
 
 En lugar de llevar su propia copia, la simulación enlaza la pieza del almacén:
 
 ```html
-<script src="https://jrgrijota.github.io/simulacion-comun/v1/i18n.js"></script>
-<script src="https://jrgrijota.github.io/simulacion-comun/v1/p5.min.js"></script>
-<script src="https://jrgrijota.github.io/simulacion-comun/v1/estadisticas.js" data-sim="sim-NOMBRE"></script>
-<script src="https://jrgrijota.github.io/simulacion-comun/v1/sello.js" data-contenedor="…" data-esquina="br"></script>
+<script src="https://simulaciencia.es/simulacion-comun/v1/i18n.js"></script>
+<script src="https://simulaciencia.es/simulacion-comun/v1/p5.min.js"></script>
+<script src="https://simulaciencia.es/simulacion-comun/v1/estadisticas.js" data-sim="sim-NOMBRE"></script>
+<script src="https://simulaciencia.es/simulacion-comun/v1/sello.js" data-contenedor="…" data-esquina="br"></script>
 ```
 
 Los diccionarios de cada simulación (`js/i18n-xx.js`) siguen en su repo y se cargan antes de `i18n.js`, como ahora.
