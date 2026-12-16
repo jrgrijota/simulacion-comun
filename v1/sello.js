@@ -1,8 +1,8 @@
 // Sello «simulaciencia.es»: etiqueta pequeña en una esquina de la zona de simulación,
 // enlazada a la web (a la portada del idioma activo), para que se sepa de dónde viene
 // la simulación también cuando otra web la embebe. Detrás de una rayita lleva dos
-// iconos que enlazan a las redes de SimulaCiencia (Instagram, Bluesky y X).
-// Estructura: <span class="sc-sello"> <a class="sc-web">logo + texto</a> <i class="sc-sep"> <a class="sc-red">×3 </span>
+// iconos que enlazan a las redes de SimulaCiencia (Instagram y Bluesky).
+// Estructura: <span class="sc-sello"> <a class="sc-web">logo + texto</a> <i class="sc-sep"> <a class="sc-red">×2 </span>
 // (.sc-sello sigue siendo el elemento que se coloca, así valen los ajustes de cada escena).
 // Se configura con atributos de la etiqueta <script>:
 //   data-contenedor  selector del elemento sobre el que se coloca
@@ -25,10 +25,7 @@
      '<circle cx="17.3" cy="6.7" r="1.2" fill="currentColor" stroke="none"/></svg>'],
     ['https://bsky.app/profile/did:plc:bw7yiixsdd7rfz3o5ddm3gri', 'SimulaCiencia · Bluesky',
      '<svg viewBox="0 0 600 530" width="15" height="15" aria-hidden="true" fill="currentColor">' +
-     '<path d="M135.7 44.3C202.4 94.4 274.1 195.9 300 249.5c25.9-53.6 97.6-155.1 164.3-205.2C512.5 8.1 590.6-19.9 590.6 69.1c0 17.8-10.2 149.2-16.2 170.5-20.8 74.2-96.4 93.1-163.7 81.6 117.6 20 147.5 86.3 82.9 152.6-122.7 125.9-176.4-31.6-190.1-72-2.5-7.4-3.7-10.9-3.7-7.9 0-3-1.2.5-3.7 7.9-13.7 40.4-67.4 197.9-190.1 72-64.6-66.3-34.7-132.6 82.9-152.6-67.3 11.5-142.9-7.4-163.7-81.6C19.6 218.3 9.4 86.9 9.4 69.1c0-89 78.1-61 126.3-24.8z"/></svg>'],
-    ['https://x.com/simulaciencia', 'SimulaCiencia · X',
-     '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" fill="currentColor">' +
-     '<path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg>']
+     '<path d="M135.7 44.3C202.4 94.4 274.1 195.9 300 249.5c25.9-53.6 97.6-155.1 164.3-205.2C512.5 8.1 590.6-19.9 590.6 69.1c0 17.8-10.2 149.2-16.2 170.5-20.8 74.2-96.4 93.1-163.7 81.6 117.6 20 147.5 86.3 82.9 152.6-122.7 125.9-176.4-31.6-190.1-72-2.5-7.4-3.7-10.9-3.7-7.9 0-3-1.2.5-3.7 7.9-13.7 40.4-67.4 197.9-190.1 72-64.6-66.3-34.7-132.6 82.9-152.6-67.3 11.5-142.9-7.4-163.7-81.6C19.6 218.3 9.4 86.9 9.4 69.1c0-89 78.1-61 126.3-24.8z"/></svg>']
   ];
 
   var POS = {
