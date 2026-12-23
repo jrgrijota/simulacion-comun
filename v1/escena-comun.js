@@ -30,7 +30,7 @@
 //   12. Teclado          ayudaTeclado()
 // ═══════════════════════════════════════════════════════════════════
 
-const ESCENA_COMUN_VERSION = '1.3';
+const ESCENA_COMUN_VERSION = '1.4';
 
 // ── 1. Constantes ────────────────────────────────────────────────
 const FUENTE_TEXTO = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
@@ -38,6 +38,35 @@ const MOV_REDUCIDO = !!(window.matchMedia && window.matchMedia('(prefers-reduced
 const ANCHO_MOVIL = 760;    // por debajo, composición vertical (móvil)
 
 function esMovil() { return window.matchMedia(`(max-width: ${ANCHO_MOVIL}px)`).matches; }
+// Móvil girado (v1.4): pantalla apaisada y baja. Los mandos van en una columna a la
+// izquierda (escena-comun.css) y la escena se encaja a todo el alto.
+const MQ_APAISADO = `(orientation: landscape) and (max-height: 560px) and (min-width: ${ANCHO_MOVIL + 1}px)`;
+function esApaisadoBajo() { return !!(window.matchMedia && window.matchMedia(MQ_APAISADO).matches); }
+// Envuelve la cabecera y las filas de mandos en <div class="lado-mandos"> (display: contents
+// salvo en el móvil girado), para que en horizontal formen una sola columna con desplazamiento.
+(function envolverMandos() {
+    const hacer = () => {
+        const sup = document.querySelector('body > .barra-sup');
+        if (!sup || sup.parentElement.classList.contains('lado-mandos')) return;
+        const lado = document.createElement('div');
+        lado.className = 'lado-mandos';
+        sup.before(lado);
+        let el = lado.nextElementSibling;
+        while (el && !el.classList.contains('app-container') && !el.querySelector('#escena')) {
+            const sig = el.nextElementSibling;
+            const fijo = getComputedStyle(el).position === 'fixed' || el.tagName === 'SCRIPT';
+            if (!fijo) lado.appendChild(el);
+            el = sig;
+        }
+        // Al girar el móvil cambia la composición: avisa a la escena para que se reajuste.
+        if (window.matchMedia) {
+            const mq = window.matchMedia(MQ_APAISADO);
+            const alCambiar = () => { if (typeof windowResized === 'function') setTimeout(windowResized, 50); };
+            mq.addEventListener ? mq.addEventListener('change', alCambiar) : mq.addListener(alCambiar);
+        }
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hacer); else hacer();
+})();
 
 // Letra legible desde el fondo del aula (v1.1, 2 de diciembre de 2026).
 // Todo tamaño de letra pequeño se agranda aquí, en un solo sitio, para que se
@@ -215,7 +244,7 @@ function encajarEscena(cv, ancho, alto, movil) {
     let s = w / ancho;
     if (!movil) {
         const top = esc.getBoundingClientRect().top + window.scrollY;
-        const h = window.innerHeight - top - 40;
+        const h = window.innerHeight - top - (esApaisadoBajo() ? 8 : 40);
         s = Math.min(s, h / alto);
     }
     s = Math.max(0.2, s);
