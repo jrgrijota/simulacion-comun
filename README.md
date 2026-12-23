@@ -21,7 +21,7 @@ Una simulación se pasa al almacén solo cuando se toca por otro motivo, y se pr
 
 | Carpeta | Contenido | Estado |
 |---|---|---|
-| `v1/` | sello, motor de idiomas (7 idiomas), estadísticas, p5.js 1.9.0 y módulo común de escena v1.3 (escena-comun js/css, arranque, dibujo, retos) | En uso |
+| `v1/` | sello, motor de idiomas (7 idiomas), estadísticas, p5.js 1.9.0 y módulo común de escena v1.4 (móvil en horizontal) (escena-comun js/css, arranque, dibujo, retos) | En uso |
 
 Reglas:
 - Un arreglo que no cambia cómo se usa una pieza (un texto, un idioma nuevo, una red social) se hace **dentro de la misma versión** y llega a todas las simulaciones que la usan en unos 10 minutos.

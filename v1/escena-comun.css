@@ -463,3 +463,82 @@ body.theme-light .ejemplos .boton-ej small, body.theme-light .aviso-clasica { co
     .barra-sus #btn-enlace { width: 40px; min-width: 40px; padding: 0; }
     .barra-sus #btn-enlace .solo-ancho { display: none; }
 }
+
+/* ════════════════════════════════════════════════════
+   v1.4 (23 de diciembre de 2026): móvil en horizontal
+   En una pantalla baja y apaisada (móvil girado, 560 px de alto o menos)
+   la cabecera y las filas de mandos se comían la mitad del alto y la
+   escena quedaba diminuta. Aquí los mandos pasan a una columna a la
+   izquierda (con su propio desplazamiento) y la escena ocupa todo el alto.
+   escena-comun.js envuelve la cabecera y las filas en <div class="lado-mandos">,
+   que en los demás tamaños es «display: contents» y no cambia nada.
+════════════════════════════════════════════════════ */
+.lado-mandos { display: contents; }
+@media (orientation: landscape) and (max-height: 560px) and (min-width: 761px) {
+    :root { --ancho-lado: clamp(200px, 25vw, 270px); }
+    html, body { height: 100%; overflow: hidden; }
+    body {
+        display: grid;
+        grid-template-columns: var(--ancho-lado) minmax(0, 1fr);
+        grid-template-rows: 100%;
+    }
+    .lado-mandos {
+        display: flex; flex-direction: column; gap: 8px;
+        grid-column: 1; grid-row: 1; min-height: 0;
+        overflow-y: auto; scrollbar-width: thin;
+        padding: 8px 6px 12px 10px;
+        border-right: 1.5px solid var(--line);
+        background: color-mix(in srgb, var(--bg1) 70%, transparent);
+    }
+    body .app-container { grid-column: 2; grid-row: 1; min-width: 0; min-height: 0; overflow: hidden; }
+    body .simulation-panel { padding: 6px 10px !important; }
+
+    /* Cabecera: el título pequeño arriba y los botones en una fila que se parte */
+    .lado-mandos > * { flex: none; max-width: 100%; }
+    .lado-mandos div { flex-wrap: wrap; max-width: 100%; }
+    .lado-mandos .marca-sim { flex-wrap: nowrap; }
+    .lado-mandos .marca-sim h1 { display: block; }
+    .barra-sup { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px; padding: 0; height: auto; min-height: 0; }
+    .marca-sim { flex: 1 1 100%; gap: 6px; }
+    .marca-sim .header-icon-svg { width: 26px; height: 26px; }
+    .marca-sim h1 { font-size: 1.05rem; white-space: normal; line-height: 1.15; }
+    .botones-sup { flex-wrap: wrap; justify-content: flex-start; gap: 6px; }
+    .barra-sup .modos, .barra-sup > .carril { flex: 1 1 100%; justify-self: stretch; }
+
+    /* Carriles: las opciones se parten en varias filas en vez de salirse */
+    .lado-mandos .carril { height: auto; min-height: 36px; flex-wrap: wrap; border-radius: 18px; max-width: 100%; }
+    .lado-mandos .carril-btn { height: 30px; padding: 0 10px; font-size: .88rem; flex: 1 1 auto; justify-content: center; }
+    .lado-mandos .modos .carril-btn { padding: 0 10px; font-size: .92rem; }
+    .lado-mandos .boton-suelto, .lado-mandos .theme-btn { height: 36px; min-width: 36px; padding: 0 12px; font-size: .9rem; }
+    .lado-mandos .boton-redondo, .lado-mandos .theme-btn { width: 36px; padding: 0; }
+    .boton-retos { min-width: 36px; padding: 0 10px; }
+
+    /* Filas de contexto: una debajo de otra */
+    .barra-sus { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px; padding: 0; height: auto; }
+    .barra-sus-label { flex: 1 1 100%; font-size: .85rem; margin: 2px 0 -2px; }
+    .sus-info { order: 9; flex-basis: 100%; font-size: .85rem; }
+    .sus-info .curiosidad { display: none; }
+    .transporte { flex-wrap: wrap; gap: 6px; }
+    .transporte .boton-paso { width: 36px; min-width: 36px; }
+    .transporte .boton-play { min-width: 36px; width: auto; padding: 0 12px; }
+    .transporte .carril.ritmo { margin-left: 0; }
+    .transporte .carril.ritmo .carril-btn { min-width: 30px; padding: 0 6px; font-size: .95rem; }
+
+    /* El sello de simulaciencia.es, al pie de la columna de mandos, para no tapar la escena */
+    .lado-mandos { padding-bottom: 46px; }
+    body .sc-sello, body .sc-sello.sc-vertical {
+        position: fixed !important; left: 0 !important; bottom: 0 !important; top: auto !important; right: auto !important;
+        transform: none !important; writing-mode: horizontal-tb !important; width: var(--ancho-lado); max-width: none;
+        justify-content: center; border-radius: 0; border-width: 1.5px 0 0; opacity: 1; background: var(--bg1) !important;
+    }
+    body .sc-sello.sc-vertical .sc-red svg { transform: none; }
+
+    /* Paneles flotantes: que quepan en el poco alto que hay */
+    .panel-enlace { top: 8px; }
+    .panel-retos { max-height: 100vh; }
+    .panel-flotante { top: 8px !important; bottom: auto !important; max-height: calc(100vh - 16px); overflow-y: auto; }
+    /* Ajustes (tema): fuera de la columna, para que no lo corte su desplazamiento */
+    .barra-sup .theme-panel { position: fixed; top: 8px; left: calc(var(--ancho-lado) + 8px); right: auto; bottom: auto;
+        max-height: calc(100vh - 16px); overflow-y: auto; }
+    body .aviso-clasica { left: auto; right: 12px; bottom: 8px; transform: none; max-width: calc(100vw - var(--ancho-lado) - 40px); font-size: .8rem; }
+}
