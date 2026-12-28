@@ -1,7 +1,8 @@
 // ═══════════════════════════════════════════════════════════════════
 //  ESCENA COMÚN DE SIMULACIENCIA · v1.6 (28 de diciembre de 2026: letra mínima en píxeles con LETRA_REAL
 //  y vistas con pestañas en el móvil girado)
-//  (v1.3, 3 de diciembre: tiempo, enlace para clase y teclado; v1.4, 23 de diciembre: móvil en horizontal)
+//  (v1.3, 3 de diciembre: tiempo, enlace para clase y teclado; v1.4, 23 de diciembre: móvil en horizontal;
+//  v1.8, 28 de diciembre: carga aviso-girar.js, el aviso «gira el móvil» en vertical)
 //
 //  Piezas que se repiten en todas las simulaciones rediseñadas como
 //  escenas (ver la guía de diseño v2, «simulaciones como escenas»).
@@ -44,6 +45,16 @@ function esMovil() { return window.matchMedia(`(max-width: ${ANCHO_MOVIL}px)`).m
 // izquierda (escena-comun.css) y la escena se encaja a todo el alto.
 const MQ_APAISADO = `(orientation: landscape) and (max-height: 560px) and (min-width: ${ANCHO_MOVIL + 1}px)`;
 function esApaisadoBajo() { return !!(window.matchMedia && window.matchMedia(MQ_APAISADO).matches); }
+
+// Aviso «gira el móvil» (v1.8): pieza aparte del almacén, junto a este archivo.
+(function cargarAvisoGirar() {
+    const yo = document.currentScript && document.currentScript.src;
+    if (!yo || window.__avisoGirar) return;
+    const s = document.createElement('script');
+    s.src = yo.replace(/escena-comun\.js(\?.*)?$/, 'aviso-girar.js');
+    s.async = true;
+    document.head.appendChild(s);
+})();
 // Envuelve la cabecera y las filas de mandos en <div class="lado-mandos"> (display: contents
 // salvo en el móvil girado), para que en horizontal formen una sola columna con desplazamiento.
 (function envolverMandos() {

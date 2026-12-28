@@ -5,6 +5,16 @@
  * termómetro, vidrio, cronómetro, gráfica y puntos. Cada práctica añade su material propio en su repo.
  * Original: https://simulaciencia.es/simulacion-comun/v1/laboratorio/kit.js
  */
+// Aviso «gira el móvil» del almacén (../aviso-girar.js), el mismo que cargan las escenas.
+(function () {
+  var yo = document.currentScript && document.currentScript.src;
+  if (!yo || window.__avisoGirar) return;
+  var s = document.createElement('script');
+  s.src = yo.replace(/laboratorio\/kit\.js(\?.*)?$/, 'aviso-girar.js');
+  s.async = true;
+  document.head.appendChild(s);
+})();
+
 (function () {
   'use strict';
   var NS = 'http://www.w3.org/2000/svg', FAM = 'system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif';
