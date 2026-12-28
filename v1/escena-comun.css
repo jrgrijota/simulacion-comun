@@ -185,7 +185,7 @@ body #canvas-container canvas { display: block; box-shadow: none !important; bor
     flex: 1;
     justify-content: center;
     height: 100%;
-    font-size: calc(var(--u) * 19);
+    font-size: calc(var(--u) * var(--l19, 19));
     padding: 0 calc(var(--u) * 10);
 }
 /* Deslizador en una fila: nombre · barra · valor */
@@ -193,15 +193,15 @@ body #canvas-container canvas { display: block; box-shadow: none !important; bor
 .fila-deslizador label { color: var(--muted); font-size: calc(var(--u) * var(--l17)); min-width: calc(var(--u) * 80); }
 .fila-deslizador input[type="range"] { flex: 1; margin: 0; }
 .fila-deslizador .valor {
-    font: 700 calc(var(--u) * 18) var(--font-fun);
+    font: 700 calc(var(--u) * var(--l18, 18)) var(--font-fun);
     color: var(--title);
     min-width: calc(var(--u) * 64);
     text-align: right;
 }
 /* Deslizador apilado: nombre y valor arriba, barra, extremos debajo */
-.mandos-lienzo .fila-slider { display: flex; justify-content: space-between; align-items: baseline; }
+.mandos-lienzo .fila-slider { display: flex; justify-content: space-between; align-items: baseline; gap: calc(var(--u) * 6); }
 .mandos-lienzo .fila-slider label { font: 600 calc(var(--u) * var(--l16)) var(--font-fun); color: var(--title); }
-.mandos-lienzo .valor-slider { font: 700 calc(var(--u) * 18) var(--font-fun); color: var(--title); }
+.mandos-lienzo .valor-slider { font: 700 calc(var(--u) * var(--l18, 18)) var(--font-fun); color: var(--title); }
 .mandos-lienzo .fila-slider + input[type="range"],
 .mandos-lienzo .pista input[type="range"] { width: 100%; margin: calc(var(--u) * 8) 0 calc(var(--u) * 2); }
 .mandos-lienzo .slider-bounds {
@@ -221,16 +221,17 @@ body #canvas-container canvas { display: block; box-shadow: none !important; bor
 }
 .nota-mando { margin: 0 0 calc(var(--u) * 8); color: var(--muted); font-size: calc(var(--u) * var(--l13)); }
 /* Botones de ejemplo: casos reales en dos columnas (nombre corto + valor) */
-.ejemplos { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 8) calc(var(--u) * 10); }
+.ejemplos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--u) * 8) calc(var(--u) * 10); }
+/* Si nombre y valor no caben en una línea, el valor baja debajo (nunca se sale de su columna) */
 .ejemplos .boton-ej {
-    height: calc(var(--u) * 40);
+    min-height: calc(var(--u) * 40);
     border-radius: calc(var(--u) * 20);
     border: 2px solid var(--line);
     background: var(--panel);
     color: var(--title);
     font: 600 calc(var(--u) * var(--l15-5)) var(--font-fun);
-    display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 7);
-    cursor: pointer; padding: 0 calc(var(--u) * 8); white-space: nowrap;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 calc(var(--u) * 7);
+    cursor: pointer; padding: calc(var(--u) * 2) calc(var(--u) * 8); white-space: nowrap; line-height: 1.15; min-width: 0;
 }
 .ejemplos .boton-ej small { font: 400 calc(var(--u) * var(--l13)) system-ui, sans-serif; color: var(--muted); }
 .ejemplos .boton-ej:hover { border-color: var(--accent); }
@@ -474,6 +475,7 @@ body.theme-light .ejemplos .boton-ej small, body.theme-light .aviso-clasica { co
    que en los demás tamaños es «display: contents» y no cambia nada.
 ════════════════════════════════════════════════════ */
 .lado-mandos { display: contents; }
+.vistas-apaisado { display: none; }
 @media (orientation: landscape) and (max-height: 560px) and (min-width: 761px) {
     :root { --ancho-lado: clamp(200px, 25vw, 270px); }
     html, body { height: 100%; overflow: hidden; }
@@ -532,6 +534,41 @@ body.theme-light .ejemplos .boton-ej small, body.theme-light .aviso-clasica { co
         justify-content: center; border-radius: 0; border-width: 1.5px 0 0; opacity: 1; background: var(--bg1) !important;
     }
     body .sc-sello.sc-vertical .sc-red svg { transform: none; }
+
+    /* Vistas (v1.6): pestañas para cambiar lo que se ve; la escena ampliada se recorta a su hueco */
+    .lado-mandos .vistas-apaisado { display: flex; }
+    .lado-mandos .vistas-apaisado .carril-btn { height: 34px; font-size: .95rem; font-weight: 700; }
+    body.con-vistas .app-container main, body.con-vistas .simulation-panel { overflow: hidden; }
+    body.con-vistas #escena { transform-origin: 0 0; }
+    body.con-vistas .boton-zoom { display: none !important; }   /* la gráfica ya tiene su pestaña */
+    /* La letra crece (mínimo en píxeles reales): los mandos usan sus rótulos cortos, como en el móvil */
+    body.con-vistas .solo-ancho { display: none; }
+    body.con-vistas .solo-movil { display: inline; }
+    /* Tira partida: los mandos HTML de encima no tapan la copia de la tira */
+    body.tira-partida #escena > :not(#canvas-container) { visibility: hidden !important; }
+    /* Mandos al lado: a tamaño de móvil (1 unidad = 1 px, letra mínima 12 px), uno debajo de otro */
+    .mandos-al-lado {
+        --u: 1px; --l10-5: 11; --l11: 12; --l11-5: 12.33; --l12: 12.67; --l12-5: 13; --l13: 13.33; --l13-5: 13.67;
+        --l14: 14; --l14-5: 14.5; --l15: 15; --l15-5: 15.5; --l16: 16; --l16-5: 16.5; --l17: 17; --l17-5: 17.5; --l18: 18; --l19: 19;
+        display: flex; flex-direction: column; gap: 10px;
+        padding: 10px 8px; border: 1.5px solid var(--line); border-radius: 14px;
+        background: color-mix(in srgb, var(--bg2, var(--bg1)) 80%, transparent);
+    }
+    .mandos-al-lado > * { position: static !important; left: auto !important; top: auto !important; width: auto !important; transform: none !important; }
+    /* filas de deslizadores (en columnas en el escritorio): uno debajo de otro */
+    .mandos-al-lado .deslizadores, .mandos-al-lado .fila-dos, .mandos-al-lado .fila-sls, .mandos-al-lado .fila-sl {
+        display: flex !important; flex-direction: column; align-items: stretch; gap: 12px;
+    }
+    .mandos-al-lado .fila-uno, .mandos-al-lado .fila-sw, .mandos-al-lado .interruptores, .mandos-al-lado .transporte {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 8px; height: auto !important; min-height: 0 !important;
+    }
+    .mandos-al-lado .carril { flex-wrap: wrap; height: auto !important; max-width: 100%; }
+    .mandos-al-lado .carril .carril-btn { flex: 1 1 auto; }
+    .mandos-al-lado .fila-slider { height: auto !important; flex-wrap: wrap; gap: 0 8px; }
+    .mandos-al-lado input[type="range"] { width: 100% !important; }
+    .mandos-al-lado .selector-ejemplo, .mandos-al-lado .selector { width: 100% !important; margin-left: 0 !important; }
+    .mandos-al-lado .nota-mando { grid-column: auto !important; }
+    .mandos-al-lado #calc-nuevo { margin-left: 0; }
 
     /* Paneles flotantes: que quepan en el poco alto que hay */
     .panel-enlace { top: 8px; }
