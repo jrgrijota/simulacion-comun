@@ -185,7 +185,7 @@ body #canvas-container canvas { display: block; box-shadow: none !important; bor
     flex: 1;
     justify-content: center;
     height: 100%;
-    font-size: calc(var(--u) * 19);
+    font-size: calc(var(--u) * var(--l19, 19));
     padding: 0 calc(var(--u) * 10);
 }
 /* Deslizador en una fila: nombre · barra · valor */
@@ -193,15 +193,15 @@ body #canvas-container canvas { display: block; box-shadow: none !important; bor
 .fila-deslizador label { color: var(--muted); font-size: calc(var(--u) * var(--l17)); min-width: calc(var(--u) * 80); }
 .fila-deslizador input[type="range"] { flex: 1; margin: 0; }
 .fila-deslizador .valor {
-    font: 700 calc(var(--u) * 18) var(--font-fun);
+    font: 700 calc(var(--u) * var(--l18, 18)) var(--font-fun);
     color: var(--title);
     min-width: calc(var(--u) * 64);
     text-align: right;
 }
 /* Deslizador apilado: nombre y valor arriba, barra, extremos debajo */
-.mandos-lienzo .fila-slider { display: flex; justify-content: space-between; align-items: baseline; }
+.mandos-lienzo .fila-slider { display: flex; justify-content: space-between; align-items: baseline; gap: calc(var(--u) * 6); }
 .mandos-lienzo .fila-slider label { font: 600 calc(var(--u) * var(--l16)) var(--font-fun); color: var(--title); }
-.mandos-lienzo .valor-slider { font: 700 calc(var(--u) * 18) var(--font-fun); color: var(--title); }
+.mandos-lienzo .valor-slider { font: 700 calc(var(--u) * var(--l18, 18)) var(--font-fun); color: var(--title); }
 .mandos-lienzo .fila-slider + input[type="range"],
 .mandos-lienzo .pista input[type="range"] { width: 100%; margin: calc(var(--u) * 8) 0 calc(var(--u) * 2); }
 .mandos-lienzo .slider-bounds {

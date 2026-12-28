@@ -1,5 +1,6 @@
 // ═══════════════════════════════════════════════════════════════════
-//  ESCENA COMÚN DE SIMULACIENCIA · v1.3 (3 de diciembre de 2026: tiempo, enlace para clase y teclado)
+//  ESCENA COMÚN DE SIMULACIENCIA · v1.5 (28 de diciembre de 2026: letra mínima en píxeles con LETRA_REAL)
+//  (v1.3, 3 de diciembre: tiempo, enlace para clase y teclado; v1.4, 23 de diciembre: móvil en horizontal)
 //
 //  Piezas que se repiten en todas las simulaciones rediseñadas como
 //  escenas (ver la guía de diseño v2, «simulaciones como escenas»).
@@ -81,21 +82,49 @@ function esApaisadoBajo() { return !!(window.matchMedia && window.matchMedia(MQ_
 const LETRA = {
     ancho: { min: 15, libre: 18 },          // escritorio y pizarra
     movil: { min: 12, libre: 14 },          // 760 px o menos
+    apaisado: { min: 12, libre: 14 },       // móvil girado (v1.5, solo con LETRA_REAL)
     dibujo: 10,                             // por debajo: letra dentro de un dibujo
 };
-let _letraMovil = esMovil();
+// v1.5 (28 de diciembre de 2026): letra mínima en PÍXELES DE PANTALLA.
+// Cuando la escena se encoge para caber (portátil de 768 px de alto, móvil girado)
+// una unidad del lienzo mide menos de 1 px, y la letra de 15 unidades se quedaba en
+// 13 px en el portátil y en 8 px en el móvil girado. Si la simulación declara
+// «window.LETRA_REAL = true» (en sus parámetros), el mínimo se pasa a unidades con la
+// escala real (_escalaLetra, px por unidad, la fija encajarEscena). La simulación
+// tiene que haber recolocado antes sus textos para que quepan; las que no lo
+// declaran siguen exactamente igual que en la v1.4. En el móvil girado solo se
+// aplica si además declara «window.LETRA_APAISADO = true» (composición apaisada propia).
+let _escalaLetra = 1;
+let _letraMovil = esMovil(), _letraApaisado = esApaisadoBajo();
 if (window.matchMedia) {
-    const mq = window.matchMedia(`(max-width: ${ANCHO_MOVIL}px)`);
-    const alCambiar = () => { _letraMovil = mq.matches; };
-    mq.addEventListener ? mq.addEventListener('change', alCambiar) : mq.addListener(alCambiar);
+    const mq = window.matchMedia(`(max-width: ${ANCHO_MOVIL}px)`), mqA = window.matchMedia(MQ_APAISADO);
+    const alCambiar = () => { _letraMovil = mq.matches; _letraApaisado = mqA.matches; };
+    for (const m of [mq, mqA]) m.addEventListener ? m.addEventListener('change', alCambiar) : m.addListener(alCambiar);
+}
+// Factor por el que se multiplican los mínimos (1 sin LETRA_REAL o con la escena a tamaño real o mayor)
+// (en el móvil girado, solo si la simulación tiene además su composición apaisada: LETRA_APAISADO)
+function factorLetra() {
+    if (!window.LETRA_REAL || (_letraApaisado && !window.LETRA_APAISADO)) return 1;
+    return 1 / Math.min(1, _escalaLetra);
 }
 function letraLegible(s) {
     s = Number(s);
     if (!(s > LETRA.dibujo)) return s;
-    const { min, libre } = _letraMovil ? LETRA.movil : LETRA.ancho;
+    const regla = _letraMovil ? LETRA.movil : (window.LETRA_APAISADO && _letraApaisado ? LETRA.apaisado : LETRA.ancho);
+    const f = factorLetra(), min = regla.min * f, libre = regla.libre * f;
     if (s >= libre) return s;
     if (s < 11) return LETRA.dibujo + (s - LETRA.dibujo) * (min - LETRA.dibujo);   // rampa 10 → 11
     return min + (s - 11) * (libre - min) / (libre - 11);
+}
+// Tamaños de letra de los mandos HTML (--l12-5…, ver escena-comun.css), con la misma regla
+const LETRAS_CSS = [10.5, 11, 11.5, 12, 12.5, 13, 13.5, 14, 14.5, 15, 15.5, 16, 16.5, 17, 17.5];
+function fijarLetrasCss(esc) {
+    if (!window.LETRA_REAL) return;
+    for (const t of LETRAS_CSS) esc.style.setProperty('--l' + String(t).replace('.', '-'), letraLegible(t).toFixed(2));
+    // Letra fija de 18 y 19 unidades de los mandos: tampoco por debajo del mínimo
+    const tope = letraLegible(17.99);
+    esc.style.setProperty('--l18', Math.max(18, tope).toFixed(2));
+    esc.style.setProperty('--l19', Math.max(19, tope).toFixed(2));
 }
 // p5: textSize(fs) pasa por letraLegible; textSize(fs, 'fija') no.
 if (window.p5 && p5.prototype.textSize && !p5.prototype.textSize._legible) {
@@ -250,6 +279,8 @@ function encajarEscena(cv, ancho, alto, movil) {
     s = Math.max(0.2, s);
     esc.style.width = Math.floor(ancho * s) + 'px';
     esc.style.setProperty('--u', s + 'px');
+    _escalaLetra = s;
+    fijarLetrasCss(esc);
     cv.style.width = '100%';
     cv.style.height = 'auto';
 }
