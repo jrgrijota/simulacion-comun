@@ -1,5 +1,7 @@
 // ═══════════════════════════════════════════════════════════════════
-//  ESCENA COMÚN DE SIMULACIENCIA · v1.3 (3 de diciembre de 2026: tiempo, enlace para clase y teclado)
+//  ESCENA COMÚN DE SIMULACIENCIA · v1.6 (28 de diciembre de 2026: letra mínima en píxeles con LETRA_REAL
+//  y vistas con pestañas en el móvil girado)
+//  (v1.3, 3 de diciembre: tiempo, enlace para clase y teclado; v1.4, 23 de diciembre: móvil en horizontal)
 //
 //  Piezas que se repiten en todas las simulaciones rediseñadas como
 //  escenas (ver la guía de diseño v2, «simulaciones como escenas»).
@@ -81,21 +83,50 @@ function esApaisadoBajo() { return !!(window.matchMedia && window.matchMedia(MQ_
 const LETRA = {
     ancho: { min: 15, libre: 18 },          // escritorio y pizarra
     movil: { min: 12, libre: 14 },          // 760 px o menos
+    apaisado: { min: 12, libre: 14 },       // móvil girado (v1.5, solo con LETRA_REAL)
     dibujo: 10,                             // por debajo: letra dentro de un dibujo
 };
-let _letraMovil = esMovil();
+// v1.5 (28 de diciembre de 2026): letra mínima en PÍXELES DE PANTALLA.
+// Cuando la escena se encoge para caber (portátil de 768 px de alto, móvil girado)
+// una unidad del lienzo mide menos de 1 px, y la letra de 15 unidades se quedaba en
+// 13 px en el portátil y en 8 px en el móvil girado. Si la simulación declara
+// «window.LETRA_REAL = true» (en sus parámetros), el mínimo se pasa a unidades con la
+// escala real (_escalaLetra, px por unidad, la fija encajarEscena). La simulación
+// tiene que haber recolocado antes sus textos para que quepan; las que no lo
+// declaran siguen exactamente igual que en la v1.4. En el móvil girado solo se
+// aplica si además declara «window.LETRA_APAISADO = true» (composición apaisada propia).
+let _escalaLetra = 1;
+let _letraMovil = esMovil(), _letraApaisado = esApaisadoBajo();
 if (window.matchMedia) {
-    const mq = window.matchMedia(`(max-width: ${ANCHO_MOVIL}px)`);
-    const alCambiar = () => { _letraMovil = mq.matches; };
-    mq.addEventListener ? mq.addEventListener('change', alCambiar) : mq.addListener(alCambiar);
+    const mq = window.matchMedia(`(max-width: ${ANCHO_MOVIL}px)`), mqA = window.matchMedia(MQ_APAISADO);
+    const alCambiar = () => { _letraMovil = mq.matches; _letraApaisado = mqA.matches; };
+    for (const m of [mq, mqA]) m.addEventListener ? m.addEventListener('change', alCambiar) : m.addListener(alCambiar);
+}
+// Factor por el que se multiplican los mínimos (1 sin LETRA_REAL o con la escena a tamaño real o mayor)
+// (en el móvil girado, solo si la simulación tiene además su composición apaisada: LETRA_APAISADO)
+let _letraVista;   // «letra: false» en una vista del móvil girado: la letra no crece (vista ancha que no cabe a tamaño legible)
+function factorLetra() {
+    if (!window.LETRA_REAL || (_letraApaisado && (!window.LETRA_APAISADO || _letraVista === false))) return 1;
+    return 1 / Math.min(1, _escalaLetra);
 }
 function letraLegible(s) {
     s = Number(s);
     if (!(s > LETRA.dibujo)) return s;
-    const { min, libre } = _letraMovil ? LETRA.movil : LETRA.ancho;
+    const regla = _letraMovil ? LETRA.movil : (window.LETRA_APAISADO && _letraApaisado ? LETRA.apaisado : LETRA.ancho);
+    const f = factorLetra(), min = regla.min * f, libre = regla.libre * f;
     if (s >= libre) return s;
     if (s < 11) return LETRA.dibujo + (s - LETRA.dibujo) * (min - LETRA.dibujo);   // rampa 10 → 11
     return min + (s - 11) * (libre - min) / (libre - 11);
+}
+// Tamaños de letra de los mandos HTML (--l12-5…, ver escena-comun.css), con la misma regla
+const LETRAS_CSS = [10.5, 11, 11.5, 12, 12.5, 13, 13.5, 14, 14.5, 15, 15.5, 16, 16.5, 17, 17.5];
+function fijarLetrasCss(esc) {
+    if (!window.LETRA_REAL) return;
+    for (const t of LETRAS_CSS) esc.style.setProperty('--l' + String(t).replace('.', '-'), letraLegible(t).toFixed(2));
+    // Letra fija de 18 y 19 unidades de los mandos: tampoco por debajo del mínimo
+    const tope = letraLegible(17.99);
+    esc.style.setProperty('--l18', Math.max(18, tope).toFixed(2));
+    esc.style.setProperty('--l19', Math.max(19, tope).toFixed(2));
 }
 // p5: textSize(fs) pasa por letraLegible; textSize(fs, 'fija') no.
 if (window.p5 && p5.prototype.textSize && !p5.prototype.textSize._legible) {
@@ -240,19 +271,102 @@ function encajarEscena(cv, ancho, alto, movil) {
     const esc = document.getElementById('escena');
     const main = esc.parentElement;
     const cs = getComputedStyle(main);
+    esc.style.transform = ''; esc.style.clipPath = '';
     const w = main.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const top = esc.getBoundingClientRect().top + window.scrollY;
+    const vista = !movil && vistaActual();
     let s = w / ancho;
-    if (!movil) {
-        const top = esc.getBoundingClientRect().top + window.scrollY;
+    if (vista) {   // móvil girado con vistas: la escena se amplía hasta que la vista elegida llena el hueco
+        const h = window.innerHeight - top - 8;
+        // la vista nunca se sale del lienzo
+        const vx = Math.max(0, vista.x), vy = Math.max(0, vista.y);
+        const vw = Math.min(ancho, vista.x + vista.w) - vx, vh = Math.min(alto, vista.y + vista.h) - vy;
+        s = Math.min(w / vw, h / vh);
+        const dx = (w - vw * s) / 2, dy = (h - vh * s) / 2;
+        esc.style.transform = `translate(${dx - vx * s}px, ${dy - vy * s}px)`;
+        // solo se ve la vista: lo de alrededor queda recortado (y no se puede pulsar)
+        esc.style.clipPath = `inset(${vy * s}px ${(ancho - vx - vw) * s}px ${(alto - vy - vh) * s}px ${vx * s}px round 0)`;
+    } else if (!movil) {
         const h = window.innerHeight - top - (esApaisadoBajo() ? 8 : 40);
         s = Math.min(s, h / alto);
     }
     s = Math.max(0.2, s);
     esc.style.width = Math.floor(ancho * s) + 'px';
     esc.style.setProperty('--u', s + 'px');
+    document.body.classList.toggle('con-vistas', !!vista);
+    _letraVista = vista ? vista.letra : (!movil && esApaisadoBajo() ? false : undefined);   // girado sin vistas: escena entera, sin agrandar
+    _escalaLetra = s;
+    fijarLetrasCss(esc);
     cv.style.width = '100%';
     cv.style.height = 'auto';
 }
+
+// ── Vistas del móvil girado (v1.6) ───────────────────────────────
+// En el móvil en horizontal la escena entera no cabe legible. Si la escena define
+//   window.VISTAS_APAISADO = [{ nombre: 'Experimento', x, y, w, h, entrar(), salir(), letra }, …]
+// (rectángulos en unidades del lienzo de escritorio; entrar/salir opcionales;
+// letra: false si la vista es tan ancha que con la letra mínima no cabría),
+// se ve solo una vista, ampliada a todo el hueco, y unas pestañas en la columna
+// de mandos cambian de una a otra. La primera es lo principal.
+// Si las vistas cambian con el modo, VISTAS_APAISADO puede ser una función que
+// devuelve la lista del modo actual (o null: escena entera, sin pestañas).
+let _vista = 0, _vistaEntrada = -1, _firmaVistas = '';
+function vistasApaisado() {
+    let v = window.VISTAS_APAISADO;
+    if (typeof v === 'function') v = v();
+    return Array.isArray(v) && v.length ? v : null;
+}
+function vistaActual() {
+    const vs = vistasApaisado();
+    pintarPestanasVistas(vs);
+    if (!vs || !esApaisadoBajo()) { salirDeVista(); return null; }
+    const v = vs[Math.min(_vista, vs.length - 1)];
+    if (_vistaEntrada !== _vista) { salirDeVista(); _vistaEntrada = _vista; _vistasEntradas = v; if (v.entrar) setTimeout(() => v.entrar(), 0); }
+    return v;
+}
+function salirDeVista() {
+    if (_vistaEntrada < 0) return;
+    const v = _vistasEntradas; _vistaEntrada = -1; _vistasEntradas = null;
+    if (v && v.salir) setTimeout(() => v.salir(), 0);
+}
+let _vistasEntradas = null;   // la vista en la que se entró (para llamar a su salir aunque cambie el modo)
+function elegirVista(i) {
+    _vista = i;
+    document.querySelectorAll('.vistas-apaisado .carril-btn').forEach((b, k) => b.setAttribute('aria-selected', String(k === i)));
+    if (typeof windowResized === 'function') windowResized();
+}
+// Crea (o rehace, si el modo cambia las vistas) las pestañas en la columna de mandos
+function pintarPestanasVistas(vs) {
+    const lado = document.querySelector('.lado-mandos');
+    if (!lado) return;
+    const firma = vs ? vs.map(v => v.nombre).join('|') : '';
+    const viejas = lado.querySelector('.vistas-apaisado');
+    if (firma === _firmaVistas && (!!viejas === !!vs)) return;
+    if (_firmaVistas && firma !== _firmaVistas) { salirDeVista(); _vista = 0; }
+    _firmaVistas = firma;
+    if (viejas) viejas.remove();
+    if (!vs) return;
+    const c = document.createElement('div');
+    c.className = 'carril vistas-apaisado'; c.setAttribute('role', 'tablist');
+    c.setAttribute('aria-label', i18n.t('Qué se ve'));
+    vs.forEach((v, i) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'carril-btn'; b.setAttribute('role', 'tab');
+        b.setAttribute('aria-selected', String(i === _vista));
+        b.textContent = i18n.t(v.nombre); b.dataset.i18nVista = v.nombre;
+        b.addEventListener('click', () => elegirVista(i));
+        c.appendChild(b);
+    });
+    const sup = lado.querySelector('.barra-sup');
+    sup ? sup.after(c) : lado.prepend(c);
+}
+(function crearPestanasVistas() {
+    // Después de envolverMandos y de que la escena defina sus vistas
+    const hacer = () => pintarPestanasVistas(vistasApaisado());
+    const tras = () => setTimeout(hacer, 0);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tras); else tras();
+    window.addEventListener('load', hacer);
+})();
 
 // Coloca un elemento HTML sobre el lienzo en { x, y, w } (unidades del lienzo)
 function colocarSobreLienzo(el, r, ancho, alto) {
@@ -511,6 +625,7 @@ function abrirRetos() {
     document.body.classList.add('retos-abiertos');
     b.setAttribute('aria-expanded', 'true'); b.classList.add('active');
     b.querySelector('.btn-retos-txt').textContent = i18n.t('Ocultar');
+    b.setAttribute('aria-label', i18n.t('Ocultar'));
 }
 function cerrarRetos() {
     const p = document.getElementById('panel-retos'), b = document.getElementById('btn-retos');
@@ -521,6 +636,7 @@ function cerrarRetos() {
     document.body.classList.remove('retos-abiertos');
     b.setAttribute('aria-expanded', 'false'); b.classList.remove('active');
     b.querySelector('.btn-retos-txt').textContent = i18n.t('Retos');
+    b.setAttribute('aria-label', i18n.t('Retos'));
 }
 function abrirAlbum() {
     const a = document.getElementById('album');
@@ -543,6 +659,8 @@ function iniciarPanelRetos(cfg, almacen) {
     RETOS_CFG = Object.assign(RETOS_CFG, cfg);
     const b = document.getElementById('btn-retos');
     if (!b) return;
+    // En el móvil solo se ve la estrella: el nombre va aparte, para el lector de pantalla (28-12-2026)
+    if (!b.getAttribute('aria-label')) b.setAttribute('aria-label', i18n.t('Retos'));
     b.addEventListener('click', () => { if (document.getElementById('panel-retos').hidden) abrirRetos(); else cerrarRetos(); });
     const verAlbum = document.getElementById('btn-ver-album');
     if (verAlbum) verAlbum.addEventListener('click', abrirAlbum);
