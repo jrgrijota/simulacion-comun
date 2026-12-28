@@ -1,5 +1,6 @@
 // ═══════════════════════════════════════════════════════════════════
-//  ESCENA COMÚN DE SIMULACIENCIA · v1.5 (28 de diciembre de 2026: letra mínima en píxeles con LETRA_REAL)
+//  ESCENA COMÚN DE SIMULACIENCIA · v1.6 (28 de diciembre de 2026: letra mínima en píxeles con LETRA_REAL
+//  y vistas con pestañas en el móvil girado)
 //  (v1.3, 3 de diciembre: tiempo, enlace para clase y teclado; v1.4, 23 de diciembre: móvil en horizontal)
 //
 //  Piezas que se repiten en todas las simulaciones rediseñadas como
@@ -269,21 +270,81 @@ function encajarEscena(cv, ancho, alto, movil) {
     const esc = document.getElementById('escena');
     const main = esc.parentElement;
     const cs = getComputedStyle(main);
+    esc.style.transform = ''; esc.style.clipPath = '';
     const w = main.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const top = esc.getBoundingClientRect().top + window.scrollY;
+    const vista = !movil && vistaActual();
     let s = w / ancho;
-    if (!movil) {
-        const top = esc.getBoundingClientRect().top + window.scrollY;
+    if (vista) {   // móvil girado con vistas: la escena se amplía hasta que la vista elegida llena el hueco
+        const h = window.innerHeight - top - 8;
+        s = Math.min(w / vista.w, h / vista.h);
+        const dx = (w - vista.w * s) / 2, dy = (h - vista.h * s) / 2;
+        esc.style.transform = `translate(${dx - vista.x * s}px, ${dy - vista.y * s}px)`;
+        // solo se ve la vista: lo de alrededor queda recortado (y no se puede pulsar)
+        esc.style.clipPath = `inset(${vista.y * s}px ${(ancho - vista.x - vista.w) * s}px ${(alto - vista.y - vista.h) * s}px ${vista.x * s}px round 0)`;
+    } else if (!movil) {
         const h = window.innerHeight - top - (esApaisadoBajo() ? 8 : 40);
         s = Math.min(s, h / alto);
     }
     s = Math.max(0.2, s);
     esc.style.width = Math.floor(ancho * s) + 'px';
     esc.style.setProperty('--u', s + 'px');
+    document.body.classList.toggle('con-vistas', !!vista);
     _escalaLetra = s;
     fijarLetrasCss(esc);
     cv.style.width = '100%';
     cv.style.height = 'auto';
 }
+
+// ── Vistas del móvil girado (v1.6) ───────────────────────────────
+// En el móvil en horizontal la escena entera no cabe legible. Si la escena define
+//   window.VISTAS_APAISADO = [{ nombre: 'Experimento', x, y, w, h, entrar(), salir() }, …]
+// (rectángulos en unidades del lienzo de escritorio; entrar/salir opcionales),
+// se ve solo una vista, ampliada a todo el hueco, y unas pestañas en la columna
+// de mandos cambian de una a otra. La primera es lo principal.
+let _vista = 0, _vistaEntrada = -1;
+function vistasApaisado() { return Array.isArray(window.VISTAS_APAISADO) && window.VISTAS_APAISADO.length ? window.VISTAS_APAISADO : null; }
+function vistaActual() {
+    const vs = vistasApaisado();
+    if (!vs || !esApaisadoBajo()) { salirDeVista(); return null; }
+    const v = vs[Math.min(_vista, vs.length - 1)];
+    if (_vistaEntrada !== _vista) { salirDeVista(); _vistaEntrada = _vista; if (v.entrar) setTimeout(() => v.entrar(), 0); }
+    return v;
+}
+function salirDeVista() {
+    const vs = vistasApaisado();
+    if (_vistaEntrada < 0 || !vs) return;
+    const v = vs[_vistaEntrada]; _vistaEntrada = -1;
+    if (v && v.salir) setTimeout(() => v.salir(), 0);
+}
+function elegirVista(i) {
+    _vista = i;
+    document.querySelectorAll('.vistas-apaisado .carril-btn').forEach((b, k) => b.setAttribute('aria-selected', String(k === i)));
+    if (typeof windowResized === 'function') windowResized();
+}
+(function crearPestanasVistas() {
+    const hacer = () => {
+        const vs = vistasApaisado(), lado = document.querySelector('.lado-mandos');
+        if (!vs || !lado || lado.querySelector('.vistas-apaisado')) return;
+        const c = document.createElement('div');
+        c.className = 'carril vistas-apaisado'; c.setAttribute('role', 'tablist');
+        c.setAttribute('aria-label', i18n.t('Qué se ve'));
+        vs.forEach((v, i) => {
+            const b = document.createElement('button');
+            b.type = 'button'; b.className = 'carril-btn'; b.setAttribute('role', 'tab');
+            b.setAttribute('aria-selected', String(i === _vista));
+            b.textContent = i18n.t(v.nombre); b.dataset.i18nVista = v.nombre;
+            b.addEventListener('click', () => elegirVista(i));
+            c.appendChild(b);
+        });
+        const sup = lado.querySelector('.barra-sup');
+        sup ? sup.after(c) : lado.prepend(c);
+    };
+    // Después de envolverMandos y de que la escena defina sus vistas
+    const tras = () => setTimeout(hacer, 0);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tras); else tras();
+    window.addEventListener('load', hacer);
+})();
 
 // Coloca un elemento HTML sobre el lienzo en { x, y, w } (unidades del lienzo)
 function colocarSobreLienzo(el, r, ancho, alto) {

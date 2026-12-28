@@ -475,6 +475,7 @@ body.theme-light .ejemplos .boton-ej small, body.theme-light .aviso-clasica { co
    que en los demás tamaños es «display: contents» y no cambia nada.
 ════════════════════════════════════════════════════ */
 .lado-mandos { display: contents; }
+.vistas-apaisado { display: none; }
 @media (orientation: landscape) and (max-height: 560px) and (min-width: 761px) {
     :root { --ancho-lado: clamp(200px, 25vw, 270px); }
     html, body { height: 100%; overflow: hidden; }
@@ -533,6 +534,13 @@ body.theme-light .ejemplos .boton-ej small, body.theme-light .aviso-clasica { co
         justify-content: center; border-radius: 0; border-width: 1.5px 0 0; opacity: 1; background: var(--bg1) !important;
     }
     body .sc-sello.sc-vertical .sc-red svg { transform: none; }
+
+    /* Vistas (v1.6): pestañas para cambiar lo que se ve; la escena ampliada se recorta a su hueco */
+    .lado-mandos .vistas-apaisado { display: flex; }
+    .lado-mandos .vistas-apaisado .carril-btn { height: 34px; font-size: .95rem; font-weight: 700; }
+    body.con-vistas .app-container main, body.con-vistas .simulation-panel { overflow: hidden; }
+    body.con-vistas #escena { transform-origin: 0 0; }
+    body.con-vistas .boton-zoom { display: none !important; }   /* la gráfica ya tiene su pestaña */
 
     /* Paneles flotantes: que quepan en el poco alto que hay */
     .panel-enlace { top: 8px; }
