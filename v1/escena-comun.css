@@ -541,6 +541,9 @@ body.theme-light .ejemplos .boton-ej small, body.theme-light .aviso-clasica { co
     body.con-vistas .app-container main, body.con-vistas .simulation-panel { overflow: hidden; }
     body.con-vistas #escena { transform-origin: 0 0; }
     body.con-vistas .boton-zoom { display: none !important; }   /* la gráfica ya tiene su pestaña */
+    /* La letra crece (mínimo en píxeles reales): los mandos usan sus rótulos cortos, como en el móvil */
+    body.con-vistas .solo-ancho { display: none; }
+    body.con-vistas .solo-movil { display: inline; }
 
     /* Paneles flotantes: que quepan en el poco alto que hay */
     .panel-enlace { top: 8px; }

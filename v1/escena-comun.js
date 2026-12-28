@@ -104,8 +104,9 @@ if (window.matchMedia) {
 }
 // Factor por el que se multiplican los mínimos (1 sin LETRA_REAL o con la escena a tamaño real o mayor)
 // (en el móvil girado, solo si la simulación tiene además su composición apaisada: LETRA_APAISADO)
+let _letraVista;   // «letra: false» en una vista del móvil girado: la letra no crece (vista ancha que no cabe a tamaño legible)
 function factorLetra() {
-    if (!window.LETRA_REAL || (_letraApaisado && !window.LETRA_APAISADO)) return 1;
+    if (!window.LETRA_REAL || (_letraApaisado && (!window.LETRA_APAISADO || _letraVista === false))) return 1;
     return 1 / Math.min(1, _escalaLetra);
 }
 function letraLegible(s) {
@@ -277,11 +278,14 @@ function encajarEscena(cv, ancho, alto, movil) {
     let s = w / ancho;
     if (vista) {   // móvil girado con vistas: la escena se amplía hasta que la vista elegida llena el hueco
         const h = window.innerHeight - top - 8;
-        s = Math.min(w / vista.w, h / vista.h);
-        const dx = (w - vista.w * s) / 2, dy = (h - vista.h * s) / 2;
-        esc.style.transform = `translate(${dx - vista.x * s}px, ${dy - vista.y * s}px)`;
+        // la vista nunca se sale del lienzo
+        const vx = Math.max(0, vista.x), vy = Math.max(0, vista.y);
+        const vw = Math.min(ancho, vista.x + vista.w) - vx, vh = Math.min(alto, vista.y + vista.h) - vy;
+        s = Math.min(w / vw, h / vh);
+        const dx = (w - vw * s) / 2, dy = (h - vh * s) / 2;
+        esc.style.transform = `translate(${dx - vx * s}px, ${dy - vy * s}px)`;
         // solo se ve la vista: lo de alrededor queda recortado (y no se puede pulsar)
-        esc.style.clipPath = `inset(${vista.y * s}px ${(ancho - vista.x - vista.w) * s}px ${(alto - vista.y - vista.h) * s}px ${vista.x * s}px round 0)`;
+        esc.style.clipPath = `inset(${vy * s}px ${(ancho - vx - vw) * s}px ${(alto - vy - vh) * s}px ${vx * s}px round 0)`;
     } else if (!movil) {
         const h = window.innerHeight - top - (esApaisadoBajo() ? 8 : 40);
         s = Math.min(s, h / alto);
@@ -290,6 +294,7 @@ function encajarEscena(cv, ancho, alto, movil) {
     esc.style.width = Math.floor(ancho * s) + 'px';
     esc.style.setProperty('--u', s + 'px');
     document.body.classList.toggle('con-vistas', !!vista);
+    _letraVista = vista ? vista.letra : (!movil && esApaisadoBajo() ? false : undefined);   // girado sin vistas: escena entera, sin agrandar
     _escalaLetra = s;
     fijarLetrasCss(esc);
     cv.style.width = '100%';
@@ -298,49 +303,66 @@ function encajarEscena(cv, ancho, alto, movil) {
 
 // ── Vistas del móvil girado (v1.6) ───────────────────────────────
 // En el móvil en horizontal la escena entera no cabe legible. Si la escena define
-//   window.VISTAS_APAISADO = [{ nombre: 'Experimento', x, y, w, h, entrar(), salir() }, …]
-// (rectángulos en unidades del lienzo de escritorio; entrar/salir opcionales),
+//   window.VISTAS_APAISADO = [{ nombre: 'Experimento', x, y, w, h, entrar(), salir(), letra }, …]
+// (rectángulos en unidades del lienzo de escritorio; entrar/salir opcionales;
+// letra: false si la vista es tan ancha que con la letra mínima no cabría),
 // se ve solo una vista, ampliada a todo el hueco, y unas pestañas en la columna
 // de mandos cambian de una a otra. La primera es lo principal.
-let _vista = 0, _vistaEntrada = -1;
-function vistasApaisado() { return Array.isArray(window.VISTAS_APAISADO) && window.VISTAS_APAISADO.length ? window.VISTAS_APAISADO : null; }
+// Si las vistas cambian con el modo, VISTAS_APAISADO puede ser una función que
+// devuelve la lista del modo actual (o null: escena entera, sin pestañas).
+let _vista = 0, _vistaEntrada = -1, _firmaVistas = '';
+function vistasApaisado() {
+    let v = window.VISTAS_APAISADO;
+    if (typeof v === 'function') v = v();
+    return Array.isArray(v) && v.length ? v : null;
+}
 function vistaActual() {
     const vs = vistasApaisado();
+    pintarPestanasVistas(vs);
     if (!vs || !esApaisadoBajo()) { salirDeVista(); return null; }
     const v = vs[Math.min(_vista, vs.length - 1)];
-    if (_vistaEntrada !== _vista) { salirDeVista(); _vistaEntrada = _vista; if (v.entrar) setTimeout(() => v.entrar(), 0); }
+    if (_vistaEntrada !== _vista) { salirDeVista(); _vistaEntrada = _vista; _vistasEntradas = v; if (v.entrar) setTimeout(() => v.entrar(), 0); }
     return v;
 }
 function salirDeVista() {
-    const vs = vistasApaisado();
-    if (_vistaEntrada < 0 || !vs) return;
-    const v = vs[_vistaEntrada]; _vistaEntrada = -1;
+    if (_vistaEntrada < 0) return;
+    const v = _vistasEntradas; _vistaEntrada = -1; _vistasEntradas = null;
     if (v && v.salir) setTimeout(() => v.salir(), 0);
 }
+let _vistasEntradas = null;   // la vista en la que se entró (para llamar a su salir aunque cambie el modo)
 function elegirVista(i) {
     _vista = i;
     document.querySelectorAll('.vistas-apaisado .carril-btn').forEach((b, k) => b.setAttribute('aria-selected', String(k === i)));
     if (typeof windowResized === 'function') windowResized();
 }
+// Crea (o rehace, si el modo cambia las vistas) las pestañas en la columna de mandos
+function pintarPestanasVistas(vs) {
+    const lado = document.querySelector('.lado-mandos');
+    if (!lado) return;
+    const firma = vs ? vs.map(v => v.nombre).join('|') : '';
+    const viejas = lado.querySelector('.vistas-apaisado');
+    if (firma === _firmaVistas && (!!viejas === !!vs)) return;
+    if (_firmaVistas && firma !== _firmaVistas) { salirDeVista(); _vista = 0; }
+    _firmaVistas = firma;
+    if (viejas) viejas.remove();
+    if (!vs) return;
+    const c = document.createElement('div');
+    c.className = 'carril vistas-apaisado'; c.setAttribute('role', 'tablist');
+    c.setAttribute('aria-label', i18n.t('Qué se ve'));
+    vs.forEach((v, i) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'carril-btn'; b.setAttribute('role', 'tab');
+        b.setAttribute('aria-selected', String(i === _vista));
+        b.textContent = i18n.t(v.nombre); b.dataset.i18nVista = v.nombre;
+        b.addEventListener('click', () => elegirVista(i));
+        c.appendChild(b);
+    });
+    const sup = lado.querySelector('.barra-sup');
+    sup ? sup.after(c) : lado.prepend(c);
+}
 (function crearPestanasVistas() {
-    const hacer = () => {
-        const vs = vistasApaisado(), lado = document.querySelector('.lado-mandos');
-        if (!vs || !lado || lado.querySelector('.vistas-apaisado')) return;
-        const c = document.createElement('div');
-        c.className = 'carril vistas-apaisado'; c.setAttribute('role', 'tablist');
-        c.setAttribute('aria-label', i18n.t('Qué se ve'));
-        vs.forEach((v, i) => {
-            const b = document.createElement('button');
-            b.type = 'button'; b.className = 'carril-btn'; b.setAttribute('role', 'tab');
-            b.setAttribute('aria-selected', String(i === _vista));
-            b.textContent = i18n.t(v.nombre); b.dataset.i18nVista = v.nombre;
-            b.addEventListener('click', () => elegirVista(i));
-            c.appendChild(b);
-        });
-        const sup = lado.querySelector('.barra-sup');
-        sup ? sup.after(c) : lado.prepend(c);
-    };
     // Después de envolverMandos y de que la escena defina sus vistas
+    const hacer = () => pintarPestanasVistas(vistasApaisado());
     const tras = () => setTimeout(hacer, 0);
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tras); else tras();
     window.addEventListener('load', hacer);
