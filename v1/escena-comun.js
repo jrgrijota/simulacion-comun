@@ -511,6 +511,7 @@ function abrirRetos() {
     document.body.classList.add('retos-abiertos');
     b.setAttribute('aria-expanded', 'true'); b.classList.add('active');
     b.querySelector('.btn-retos-txt').textContent = i18n.t('Ocultar');
+    b.setAttribute('aria-label', i18n.t('Ocultar'));
 }
 function cerrarRetos() {
     const p = document.getElementById('panel-retos'), b = document.getElementById('btn-retos');
@@ -521,6 +522,7 @@ function cerrarRetos() {
     document.body.classList.remove('retos-abiertos');
     b.setAttribute('aria-expanded', 'false'); b.classList.remove('active');
     b.querySelector('.btn-retos-txt').textContent = i18n.t('Retos');
+    b.setAttribute('aria-label', i18n.t('Retos'));
 }
 function abrirAlbum() {
     const a = document.getElementById('album');
@@ -543,6 +545,8 @@ function iniciarPanelRetos(cfg, almacen) {
     RETOS_CFG = Object.assign(RETOS_CFG, cfg);
     const b = document.getElementById('btn-retos');
     if (!b) return;
+    // En el móvil solo se ve la estrella: el nombre va aparte, para el lector de pantalla (28-12-2026)
+    if (!b.getAttribute('aria-label')) b.setAttribute('aria-label', i18n.t('Retos'));
     b.addEventListener('click', () => { if (document.getElementById('panel-retos').hidden) abrirRetos(); else cerrarRetos(); });
     const verAlbum = document.getElementById('btn-ver-album');
     if (verAlbum) verAlbum.addEventListener('click', abrirAlbum);
