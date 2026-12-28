@@ -544,6 +544,31 @@ body.theme-light .ejemplos .boton-ej small, body.theme-light .aviso-clasica { co
     /* La letra crece (mínimo en píxeles reales): los mandos usan sus rótulos cortos, como en el móvil */
     body.con-vistas .solo-ancho { display: none; }
     body.con-vistas .solo-movil { display: inline; }
+    /* Tira partida: los mandos HTML de encima no tapan la copia de la tira */
+    body.tira-partida #escena > :not(#canvas-container) { visibility: hidden !important; }
+    /* Mandos al lado: a tamaño de móvil (1 unidad = 1 px, letra mínima 12 px), uno debajo de otro */
+    .mandos-al-lado {
+        --u: 1px; --l10-5: 11; --l11: 12; --l11-5: 12.33; --l12: 12.67; --l12-5: 13; --l13: 13.33; --l13-5: 13.67;
+        --l14: 14; --l14-5: 14.5; --l15: 15; --l15-5: 15.5; --l16: 16; --l16-5: 16.5; --l17: 17; --l17-5: 17.5; --l18: 18; --l19: 19;
+        display: flex; flex-direction: column; gap: 10px;
+        padding: 10px 8px; border: 1.5px solid var(--line); border-radius: 14px;
+        background: color-mix(in srgb, var(--bg2, var(--bg1)) 80%, transparent);
+    }
+    .mandos-al-lado > * { position: static !important; left: auto !important; top: auto !important; width: auto !important; transform: none !important; }
+    /* filas de deslizadores (en columnas en el escritorio): uno debajo de otro */
+    .mandos-al-lado .deslizadores, .mandos-al-lado .fila-dos, .mandos-al-lado .fila-sls, .mandos-al-lado .fila-sl {
+        display: flex !important; flex-direction: column; align-items: stretch; gap: 12px;
+    }
+    .mandos-al-lado .fila-uno, .mandos-al-lado .fila-sw, .mandos-al-lado .interruptores, .mandos-al-lado .transporte {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 8px; height: auto !important; min-height: 0 !important;
+    }
+    .mandos-al-lado .carril { flex-wrap: wrap; height: auto !important; max-width: 100%; }
+    .mandos-al-lado .carril .carril-btn { flex: 1 1 auto; }
+    .mandos-al-lado .fila-slider { height: auto !important; flex-wrap: wrap; gap: 0 8px; }
+    .mandos-al-lado input[type="range"] { width: 100% !important; }
+    .mandos-al-lado .selector-ejemplo, .mandos-al-lado .selector { width: 100% !important; margin-left: 0 !important; }
+    .mandos-al-lado .nota-mando { grid-column: auto !important; }
+    .mandos-al-lado #calc-nuevo { margin-left: 0; }
 
     /* Paneles flotantes: que quepan en el poco alto que hay */
     .panel-enlace { top: 8px; }

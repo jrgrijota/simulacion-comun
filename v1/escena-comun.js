@@ -274,7 +274,7 @@ function encajarEscena(cv, ancho, alto, movil) {
     esc.style.transform = ''; esc.style.clipPath = '';
     const w = main.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     const top = esc.getBoundingClientRect().top + window.scrollY;
-    const vista = !movil && vistaActual();
+    const vista = rectVista(!movil && vistaActual());
     let s = w / ancho;
     if (vista) {   // móvil girado con vistas: la escena se amplía hasta que la vista elegida llena el hueco
         const h = window.innerHeight - top - 8;
@@ -294,6 +294,8 @@ function encajarEscena(cv, ancho, alto, movil) {
     esc.style.width = Math.floor(ancho * s) + 'px';
     esc.style.setProperty('--u', s + 'px');
     document.body.classList.toggle('con-vistas', !!vista);
+    mandosAlLado(vista);
+    document.body.classList.toggle('tira-partida', !!(vista && vista._tira));
     _letraVista = vista ? vista.letra : (!movil && esApaisadoBajo() ? false : undefined);   // girado sin vistas: escena entera, sin agrandar
     _escalaLetra = s;
     fijarLetrasCss(esc);
@@ -303,7 +305,7 @@ function encajarEscena(cv, ancho, alto, movil) {
 
 // ── Vistas del móvil girado (v1.6) ───────────────────────────────
 // En el móvil en horizontal la escena entera no cabe legible. Si la escena define
-//   window.VISTAS_APAISADO = [{ nombre: 'Experimento', x, y, w, h, entrar(), salir(), letra }, …]
+//   window.VISTAS_APAISADO = [{ nombre: 'Experimento', x, y, w, h, entrar(), salir(), letra, mandos, partir }, …]
 // (rectángulos en unidades del lienzo de escritorio; entrar/salir opcionales;
 // letra: false si la vista es tan ancha que con la letra mínima no cabría),
 // se ve solo una vista, ampliada a todo el hueco, y unas pestañas en la columna
@@ -360,6 +362,57 @@ function pintarPestanasVistas(vs) {
     const sup = lado.querySelector('.barra-sup');
     sup ? sup.after(c) : lado.prepend(c);
 }
+// Mandos al lado (v1.6): una vista puede llevarse a la columna izquierda los mandos que
+// en el escritorio van debajo de la escena ({ …, mandos: ['id', …] }); así la vista es
+// solo la escena, más grande, y los mandos se leen a su tamaño. Al salir vuelven a su sitio.
+const _mandosFuera = [];   // [{ el, padre, sig }]
+function mandosAlLado(vista) {
+    const ids = vista && Array.isArray(vista.mandos) ? vista.mandos : [];
+    // devolver los que ya no tocan
+    for (let i = _mandosFuera.length - 1; i >= 0; i--) {
+        const m = _mandosFuera[i];
+        if (ids.includes(m.el.id)) continue;
+        m.padre.insertBefore(m.el, m.sig && m.sig.parentNode === m.padre ? m.sig : null);
+        _mandosFuera.splice(i, 1);
+    }
+    let caja = document.querySelector('.mandos-al-lado');
+    if (!ids.length) { if (caja) caja.remove(); return; }
+    const lado = document.querySelector('.lado-mandos');
+    if (!lado) return;
+    if (!caja) {
+        caja = document.createElement('div'); caja.className = 'mandos-al-lado';
+        const tras = lado.querySelector('.vistas-apaisado') || lado.querySelector('.barra-sup');
+        tras ? tras.after(caja) : lado.prepend(caja);
+    }
+    ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el || el.parentNode === caja) return;
+        _mandosFuera.push({ el, padre: el.parentNode, sig: el.nextSibling });
+        caja.appendChild(el);
+    });
+}
+// Tira partida (v1.6): una tira muy ancha (escala, espectro, tabla de datos) no se lee
+// entera en el móvil girado. Con { x, y, w, h, partir: X } su mitad izquierda (hasta X)
+// se copia encima y la derecha debajo, y la vista enseña las dos filas: el doble de grande.
+// Solo para tiras dibujadas en el lienzo y sin nada que pulsar.
+function rectVista(v) {
+    if (!v || !v.partir) return v;
+    const iz = v.partir - v.x, de = v.x + v.w - v.partir, dy = v.y - v.h - 8;
+    return Object.assign({}, v, { y: dy, w: Math.max(iz, de), h: v.y + v.h - dy, _tira: { x: v.x, y: v.y, h: v.h, iz, de, dy } });
+}
+function partirTira() {
+    if (typeof drawingContext === 'undefined' || typeof CV_W === 'undefined') return;
+    const v = rectVista(document.body.classList.contains('con-vistas') && vistaActual());
+    if (!v || !v._tira) return;
+    const t = v._tira, c = drawingContext, cv = c.canvas, k = cv.width / CV_W;
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+    c.drawImage(cv, t.x * k, t.y * k, t.iz * k, t.h * k, t.x * k, t.dy * k, t.iz * k, t.h * k);           // izquierda, arriba
+    c.drawImage(cv, (t.x + t.iz) * k, t.y * k, t.de * k, t.h * k, t.x * k, t.y * k, t.de * k, t.h * k);  // derecha, debajo
+    if (t.de < t.iz) { c.fillStyle = getComputedStyle(document.body).getPropertyValue('--bg1') || '#0b2238'; c.fillRect((t.x + t.de) * k, t.y * k, (t.iz - t.de) * k, t.h * k); }
+    c.restore();
+}
+if (window.p5 && p5.prototype.registerMethod) p5.prototype.registerMethod('post', partirTira);
+
 (function crearPestanasVistas() {
     // Después de envolverMandos y de que la escena defina sus vistas
     const hacer = () => pintarPestanasVistas(vistasApaisado());
