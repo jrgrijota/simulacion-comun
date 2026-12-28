@@ -3,6 +3,7 @@
 //  y vistas con pestañas en el móvil girado)
 //  (v1.3, 3 de diciembre: tiempo, enlace para clase y teclado; v1.4, 23 de diciembre: móvil en horizontal;
 //  v1.8, 28 de diciembre: carga aviso-girar.js, el aviso «gira el móvil» en vertical)
+//  v1.9, 28 de diciembre: móvil girado estrecho (700-760 px) compuesto a 762 px
 //
 //  Piezas que se repiten en todas las simulaciones rediseñadas como
 //  escenas (ver la guía de diseño v2, «simulaciones como escenas»).
@@ -45,6 +46,27 @@ function esMovil() { return window.matchMedia(`(max-width: ${ANCHO_MOVIL}px)`).m
 // izquierda (escena-comun.css) y la escena se encaja a todo el alto.
 const MQ_APAISADO = `(orientation: landscape) and (max-height: 560px) and (min-width: ${ANCHO_MOVIL + 1}px)`;
 function esApaisadoBajo() { return !!(window.matchMedia && window.matchMedia(MQ_APAISADO).matches); }
+// Móvil girado estrecho (v1.9): muchos Android en horizontal dejan entre 700 y 760 px de ancho
+// (la barra de navegación va de lado). Ahí la página se compone a 762 px y el navegador la
+// encoge lo justo para que quepa, así sale la composición apaisada con pestañas y no la vertical.
+// Dentro de un iframe manda la página que lo contiene (la web ya lo hace igual).
+(function anchoMinimoApaisado() {
+    const meta = document.querySelector('meta[name="viewport"]');
+    if (!meta || !window.matchMedia || window.self !== window.top) return;
+    const original = meta.getAttribute('content'), ANCHO = ANCHO_MOVIL + 2;
+    let forzado = false;
+    function revisar() {
+        if (!window.matchMedia('(orientation: landscape)').matches) {
+            if (forzado) { meta.setAttribute('content', original); forzado = false; }
+            return;
+        }
+        if (forzado) return;
+        const w = document.documentElement.clientWidth, h = window.innerHeight;
+        if (w >= 700 && w <= ANCHO_MOVIL && h <= 560) { meta.setAttribute('content', `width=${ANCHO}`); forzado = true; }
+    }
+    revisar();
+    window.addEventListener('resize', revisar);
+})();
 
 // Aviso «gira el móvil» (v1.8): pieza aparte del almacén, junto a este archivo.
 (function cargarAvisoGirar() {
