@@ -221,16 +221,17 @@ body #canvas-container canvas { display: block; box-shadow: none !important; bor
 }
 .nota-mando { margin: 0 0 calc(var(--u) * 8); color: var(--muted); font-size: calc(var(--u) * var(--l13)); }
 /* Botones de ejemplo: casos reales en dos columnas (nombre corto + valor) */
-.ejemplos { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 8) calc(var(--u) * 10); }
+.ejemplos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--u) * 8) calc(var(--u) * 10); }
+/* Si nombre y valor no caben en una línea, el valor baja debajo (nunca se sale de su columna) */
 .ejemplos .boton-ej {
-    height: calc(var(--u) * 40);
+    min-height: calc(var(--u) * 40);
     border-radius: calc(var(--u) * 20);
     border: 2px solid var(--line);
     background: var(--panel);
     color: var(--title);
     font: 600 calc(var(--u) * var(--l15-5)) var(--font-fun);
-    display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 7);
-    cursor: pointer; padding: 0 calc(var(--u) * 8); white-space: nowrap;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 calc(var(--u) * 7);
+    cursor: pointer; padding: calc(var(--u) * 2) calc(var(--u) * 8); white-space: nowrap; line-height: 1.15; min-width: 0;
 }
 .ejemplos .boton-ej small { font: 400 calc(var(--u) * var(--l13)) system-ui, sans-serif; color: var(--muted); }
 .ejemplos .boton-ej:hover { border-color: var(--accent); }
